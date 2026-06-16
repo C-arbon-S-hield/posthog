@@ -238,3 +238,29 @@ def prepare_capture_internal_payload(
     if event_uuid:
         payload["uuid"] = event_uuid
     return payload
+
+
+def validate_event_batch(events: list) -> tuple[list, list]:
+    """Validate a batch of events, separating valid from invalid.
+
+    Returns (valid_events, rejected_events) where rejected_events
+    contains tuples of (event, reason).
+    """
+    valid = []
+    rejected = []
+    required_fields = {"event", "properties"}
+
+    for event in events:
+        if not isinstance(event, dict):
+            rejected.append((event, "not a dict"))
+            continue
+        missing = required_fields - set(event.keys())
+        if missing:
+            rejected.append((event, f"missing fields: {missing}"))
+            continue
+        if not isinstance(event["event"], str) or not event["event"].strip():
+            rejected.append((event, "event name must be non-empty string"))
+            continue
+        valid.append(event)
+
+    return valid, rejected
